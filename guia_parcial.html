@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Repaso para el Parcial — Contenedores, K8s, Microservicios e IA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#FFFFFF;
+    --ink:#111111;
+    --ink-soft:#5A5A5A;
+    --line:#111111;
+    --paper:#FFFFFF;
+    --track:#E8E8E8;
+    --ok:#1B9E5A;
+    --no:#E23B3B;
+    --accent:#2563EB;            /* recoloreado por tema vía JS */
+    --shadow:4px 4px 0 var(--ink);
+    --shadow-sm:2px 2px 0 var(--ink);
+    --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+    --disp:'Space Grotesk',system-ui,sans-serif;
+    --body:'Inter',system-ui,-apple-system,sans-serif;
+    transition:--accent .4s ease;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{background:var(--bg);color:var(--ink);font-family:var(--body);line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:880px;margin:0 auto;padding:30px 20px 90px}
+
+  /* ---------- Header ---------- */
+  header.top{display:flex;align-items:flex-start;gap:20px;justify-content:space-between;flex-wrap:wrap;margin-bottom:8px}
+  .brand .eyebrow{font-family:var(--mono);font-size:.7rem;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);margin-bottom:9px;transition:color .4s ease}
+  .brand h1{font-family:var(--disp);font-weight:700;font-size:2rem;line-height:1.02;margin:0;letter-spacing:-.03em}
+  .brand p{margin:8px 0 0;color:var(--ink-soft);font-size:.92rem;max-width:46ch}
+
+  .ring{position:relative;width:92px;height:92px;flex:none;border:2px solid var(--line);border-radius:50%;background:var(--paper);box-shadow:var(--shadow)}
+  .ring svg{transform:rotate(-90deg);position:absolute;inset:0;margin:auto}
+  .ring .pct{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .pct b{font-family:var(--disp);font-size:1.35rem;line-height:1}
+  .ring .pct span{font-family:var(--mono);font-size:.5rem;letter-spacing:.14em;color:var(--ink-soft);text-transform:uppercase;margin-top:3px}
+
+  /* ---------- Topic chips (color por tema) ---------- */
+  .topics{display:flex;gap:9px;flex-wrap:wrap;margin:26px 0 20px}
+  .chip{
+    appearance:none;border:2px solid var(--line);background:var(--paper);color:var(--ink);
+    font-family:var(--body);font-size:.82rem;font-weight:600;padding:8px 13px;border-radius:9px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:9px;transition:transform .12s ease,box-shadow .12s ease,background .2s ease,color .2s ease;
+  }
+  .chip:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow-sm)}
+  .chip:active{transform:translate(0,0);box-shadow:none}
+  .chip.active{background:var(--c);color:#fff;box-shadow:var(--shadow-sm)}
+  .chip .num{font-family:var(--mono);font-size:.66rem;opacity:.85}
+  .chip .dot{width:11px;height:11px;border-radius:3px;border:1.5px solid var(--ink);background:var(--c);transition:transform .2s}
+  .chip.active .dot{border-color:#fff;background:#fff}
+  .chip .dot.done{position:relative}
+  .chip .dot.done::after{content:"";position:absolute;inset:1px;background:var(--ink);border-radius:1px}
+  .chip.active .dot.done::after{background:var(--c)}
+
+  /* ---------- Mode toggle ---------- */
+  .modebar{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:8px 0 22px;flex-wrap:wrap}
+  .topic-title{font-family:var(--disp);font-weight:600;font-size:1.02rem}
+  .topic-title small{display:block;font-family:var(--body);font-weight:400;color:var(--ink-soft);font-size:.78rem;margin-top:2px}
+  .seg{display:inline-flex;border:2px solid var(--line);border-radius:11px;overflow:hidden;background:var(--paper)}
+  .seg button{appearance:none;border:none;background:transparent;color:var(--ink);font-family:var(--body);font-weight:600;font-size:.85rem;padding:9px 18px;cursor:pointer;transition:background .18s,color .18s;display:flex;align-items:center;gap:7px}
+  .seg button+button{border-left:2px solid var(--line)}
+  .seg button.on{background:var(--accent);color:#fff}
+
+  /* ---------- Flashcards ---------- */
+  .deck-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:13px;font-size:.78rem;color:var(--ink-soft)}
+  .deck-meta .counter{font-family:var(--mono);color:var(--ink)}
+  .bar{height:8px;background:var(--paper);border:2px solid var(--line);border-radius:99px;overflow:hidden;flex:1;margin:0 14px}
+  .bar > i{display:block;height:100%;background:var(--accent);width:0;transition:width .4s cubic-bezier(.3,1.4,.5,1)}
+
+  .card-stage{perspective:1800px;margin-bottom:18px}
+  .flashcard{position:relative;width:100%;min-height:262px;cursor:pointer;transform-style:preserve-3d;transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+  .flashcard.flipped{transform:rotateY(180deg)}
+  .face{
+    position:absolute;inset:0;backface-visibility:hidden;border:2px solid var(--line);border-radius:16px;
+    padding:30px 30px 60px;display:flex;flex-direction:column;justify-content:center;background:var(--paper);box-shadow:var(--shadow);
+  }
+  .face .tag{position:absolute;top:0;left:0;font-family:var(--mono);font-size:.64rem;letter-spacing:.16em;text-transform:uppercase;padding:7px 13px;border-right:2px solid var(--line);border-bottom:2px solid var(--line);border-radius:14px 0 12px 0}
+  .face .hint{position:absolute;bottom:16px;left:0;right:0;text-align:center;font-family:var(--mono);font-size:.62rem;letter-spacing:.08em;color:var(--ink-soft)}
+  .face-front .tag{background:var(--accent);color:#fff}
+  .face-front .q{font-family:var(--disp);font-weight:600;font-size:1.5rem;line-height:1.22;letter-spacing:-.015em;margin-top:14px}
+  .face-back{transform:rotateY(180deg)}
+  .face-back .tag{background:var(--ink);color:#fff}
+  .face-back .a{font-size:1rem;color:var(--ink);overflow-y:auto;max-height:196px;margin-top:14px}
+  .face-back .a b{font-weight:600}
+  .face-back .a code{font-family:var(--mono);font-size:.84em;background:color-mix(in srgb,var(--accent) 14%,white);border:1px solid var(--line);padding:0 5px;border-radius:5px}
+
+  .card-actions{display:flex;gap:11px;align-items:center;justify-content:space-between}
+  .nav-btn{appearance:none;width:48px;height:48px;flex:none;border:2px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);font-size:1.2rem;cursor:pointer;transition:transform .12s,box-shadow .12s;display:grid;place-items:center;box-shadow:var(--shadow-sm)}
+  .nav-btn:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+  .nav-btn:active:not(:disabled){transform:translate(0,0);box-shadow:none}
+  .nav-btn:disabled{opacity:.3;cursor:default;box-shadow:none}
+  .mark-group{display:flex;gap:11px;flex:1;justify-content:center}
+  .mark{appearance:none;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-family:var(--body);font-weight:600;font-size:.85rem;padding:11px 18px;border-radius:12px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .18s,color .18s;display:flex;align-items:center;gap:8px;box-shadow:var(--shadow-sm)}
+  .mark:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+  .mark:active{transform:translate(0,0);box-shadow:none}
+  .mark.review.on{background:var(--ink);color:#fff}
+  .mark.master.on{background:var(--accent);color:#fff;animation:stamp .35s cubic-bezier(.3,1.6,.5,1)}
+
+  /* ---------- Quiz ---------- */
+  .quiz-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:15px;font-size:.78rem;color:var(--ink-soft)}
+  .quiz-head .score{font-family:var(--mono);color:var(--ink)}
+  .question{border:2px solid var(--line);border-radius:16px;padding:26px 24px;background:var(--paper);box-shadow:var(--shadow)}
+  .question .qnum{font-family:var(--mono);font-size:.66rem;letter-spacing:.16em;text-transform:uppercase;color:var(--accent);margin-bottom:13px;transition:color .4s}
+  .question h3{font-family:var(--disp);font-weight:600;font-size:1.3rem;line-height:1.3;margin:0 0 20px;letter-spacing:-.015em}
+  .options{display:flex;flex-direction:column;gap:11px}
+  .opt{appearance:none;text-align:left;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-family:var(--body);font-size:.95rem;padding:13px 15px;border-radius:11px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .15s;display:flex;gap:13px;align-items:flex-start;line-height:1.4}
+  .opt:hover:not(.locked){transform:translate(-2px,-2px);box-shadow:var(--shadow-sm)}
+  .opt:active:not(.locked){transform:translate(0,0);box-shadow:none}
+  .opt .key{font-family:var(--mono);font-weight:700;font-size:.8rem;width:26px;height:26px;flex:none;border:2px solid var(--line);border-radius:7px;display:grid;place-items:center;background:var(--paper)}
+  .opt.locked{cursor:default}
+  .opt.correct{background:color-mix(in srgb,var(--ok) 14%,white)}
+  .opt.correct .key{background:var(--ok);color:#fff;border-color:var(--ok)}
+  .opt.wrong{background:color-mix(in srgb,var(--no) 14%,white);animation:shake .34s}
+  .opt.wrong .key{background:var(--no);color:#fff;border-color:var(--no)}
+  .opt.dim{opacity:.45}
+  .explain{margin-top:17px;padding:14px 16px;border:2px solid var(--line);border-left-width:7px;border-left-color:var(--accent);border-radius:0 11px 11px 0;font-size:.9rem;color:var(--ink);display:none;background:color-mix(in srgb,var(--accent) 6%,white)}
+  .explain.show{display:block;animation:slidein .32s ease}
+  .explain b{font-weight:600}
+  .quiz-foot{display:flex;justify-content:flex-end;margin-top:19px}
+  .primary{appearance:none;border:2px solid var(--line);background:var(--accent);color:#fff;font-family:var(--body);font-weight:700;font-size:.92rem;padding:12px 26px;border-radius:12px;cursor:pointer;transition:transform .12s,box-shadow .12s,background .3s;box-shadow:var(--shadow-sm)}
+  .primary:hover:not(:disabled){transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+  .primary:active:not(:disabled){transform:translate(0,0);box-shadow:none}
+  .primary:disabled{opacity:.35;cursor:default;box-shadow:none}
+
+  /* ---------- Results ---------- */
+  .results{text-align:center;padding:42px 24px;border:2px solid var(--line);border-radius:16px;background:var(--paper);box-shadow:var(--shadow);animation:slidein .4s ease}
+  .results .big{font-family:var(--disp);font-weight:700;font-size:3.6rem;line-height:1;letter-spacing:-.03em;color:var(--accent);transition:color .4s}
+  .results .verdict{font-family:var(--disp);font-weight:600;font-size:1.3rem;margin:10px 0 4px}
+  .results .sub{color:var(--ink-soft);font-size:.92rem;margin-bottom:26px}
+  .results .row{display:flex;gap:11px;justify-content:center;flex-wrap:wrap}
+  .ghost{appearance:none;border:2px solid var(--line);background:var(--paper);color:var(--ink);font-family:var(--body);font-weight:600;font-size:.9rem;padding:12px 22px;border-radius:12px;cursor:pointer;transition:transform .12s,box-shadow .12s;box-shadow:var(--shadow-sm)}
+  .ghost:hover{transform:translate(-2px,-2px);box-shadow:var(--shadow)}
+  .ghost:active{transform:translate(0,0);box-shadow:none}
+
+  @keyframes slidein{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  @keyframes stamp{0%{transform:scale(.8)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+  @keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-5px)}40%{transform:translateX(5px)}60%{transform:translateX(-3px)}80%{transform:translateX(3px)}}
+  .fade{animation:slidein .32s ease}
+
+  footer.tip{margin-top:34px;text-align:center;font-size:.74rem;color:var(--ink-soft);font-family:var(--mono);letter-spacing:.04em}
+
+  @media (max-width:560px){
+    .brand h1{font-size:1.6rem}
+    .face-front .q{font-size:1.26rem}
+    .question h3{font-size:1.12rem}
+    .results .big{font-size:2.9rem}
+    .mark span.lbl{display:none}
+    .mark{padding:11px 14px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div class="brand">
+      <div class="eyebrow">Parcial · Ing. Carlos Pineda</div>
+      <h1>Sala de control del repaso</h1>
+      <p>Siete módulos, cada uno con su color. Tarjetas para memorizar y quizzes para ponerte a prueba — toca una tarjeta para girarla.</p>
+    </div>
+    <div class="ring">
+      <svg width="92" height="92" viewBox="0 0 92 92">
+        <circle cx="46" cy="46" r="38" fill="none" stroke="var(--track)" stroke-width="6"/>
+        <circle id="ringFill" cx="46" cy="46" r="38" fill="none" stroke="var(--accent)" stroke-width="6" stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="238.76" style="transition:stroke-dashoffset .45s ease, stroke .4s ease"/>
+      </svg>
+      <div class="pct"><b id="ringPct">0%</b><span>dominado</span></div>
+    </div>
+  </header>
+
+  <nav class="topics" id="topics"></nav>
+
+  <div class="modebar">
+    <div class="topic-title" id="topicTitle"></div>
+    <div class="seg" id="seg">
+      <button data-mode="cards" class="on">◳ Tarjetas</button>
+      <button data-mode="quiz">✓ Quiz</button>
+    </div>
+  </div>
+
+  <section id="cardsView"></section>
+  <section id="quizView" style="display:none"></section>
+
+  <footer class="tip">repasa → marca como dominado → vuelve a las que dejaste en "repasar" · mucha suerte mañana</footer>
+</div>
+
+<script>
+/* ============================ CONTENIDO ============================ */
+const DATA = [
+{ id:"docker", short:"Contenedores y Docker", color:"#2563EB",
+  title:"Contenedores y Docker", sub:"Fundamentos: por qué existen, VM vs contenedor, Docker y comandos",
+  cards:[
+    {q:"¿Por qué surgieron los contenedores?",a:"Porque el software pasa por distintos entornos (desarrollo, pruebas, producción) y en cada uno hay <b>diferentes dependencias, librerías y configuraciones</b>. El contenedor empaqueta todo para que la app funcione igual en cualquier entorno."},
+    {q:"¿Qué es un contenedor?",a:"Un <b>entorno de ejecución aislado</b> que contiene todo lo que una aplicación necesita para funcionar (dependencias + software) y nada más. Es un <b>paquete aislado del sistema</b>."},
+    {q:"Máquina Virtual vs Contenedor",a:"La <b>VM</b> carga un sistema operativo completo → consume muchos recursos. El <b>contenedor</b> comparte el kernel del host → es ligero, portátil y eficiente."},
+    {q:"Evolución de la infraestructura IT",a:"<b>Servidores físicos</b> (alta latencia, baja eficiencia) → <b>Máquinas virtuales</b> (más eficiencia, pero con sobrecarga) → <b>Contenedores</b> (ligeros, portátiles y eficientes)."},
+    {q:"¿Qué es Docker?",a:"El <b>gestor / motor de contenedores de Linux</b> más utilizado del mundo. Simplifica la gestión de contenedores. Construido con <code>Libcontainer</code> y el lenguaje <code>Go</code>."},
+    {q:"¿Qué es un Dockerfile?",a:"Un archivo con <b>todos los comandos e instrucciones</b> para instalar las dependencias de una app — funciona como un \"manual\". A partir de él se crea la <b>imagen</b>."},
+    {q:"¿Qué es una imagen de Docker?",a:"Un <b>ejecutable que ya contiene todas las dependencias y el software</b>. Garantiza que todos los programadores trabajen con la versión correcta del contenedor."},
+    {q:"Dockerfile → Imagen → Contenedor",a:"El <b>Dockerfile</b> (receta) construye una <b>imagen</b> (plantilla ejecutable), y de la imagen se crean <b>contenedores</b> (instancias en ejecución)."},
+    {q:"¿Qué hace <code>docker run -d -p 8080:80 nginx</code>?",a:"Crea y ejecuta un contenedor de nginx. <code>-d</code> = modo <b>detached</b> (segundo plano), <code>-p 8080:80</code> = mapea el puerto 80 del contenedor al <b>8080</b> de tu máquina."},
+    {q:"Comandos básicos de Docker",a:"<code>docker images</code> ver imágenes · <code>docker pull</code> descargar · <code>docker ps</code> contenedores activos · <code>docker ps -a</code> todos · <code>docker stop/start</code> · <code>docker rm</code> borra contenedor · <code>docker rmi</code> borra imagen · <code>docker exec -it &lt;c&gt; bash</code> entrar."},
+  ],
+  quiz:[
+    {q:"¿Cuál es la principal diferencia entre una máquina virtual y un contenedor?",o:["El contenedor carga un sistema operativo completo","La VM es más ligera y portátil","El contenedor comparte el kernel del host y es más ligero","No hay diferencias técnicas"],c:2,e:"La VM carga un SO completo y consume muchos recursos; el contenedor comparte el kernel del host, por lo que es ligero, portátil y eficiente."},
+    {q:"Un Dockerfile es...",o:["Una imagen ya ejecutable","Un archivo con las instrucciones para construir una imagen","Un contenedor en ejecución","Un orquestador de contenedores"],c:1,e:"El Dockerfile es como un \"manual\": contiene todos los comandos e instrucciones para instalar dependencias. Con él se crea la imagen."},
+    {q:"¿Qué define Docker en una sola frase?",o:["Un sistema operativo basado en Linux","El gestor/motor de contenedores más utilizado del mundo","Una máquina virtual ligera","Un lenguaje de programación"],c:1,e:"Docker es el motor/gestor de contenedores de Linux más usado. Simplifica la gestión de contenedores; está hecho con Libcontainer y Go."},
+    {q:"En <code>docker run -d -p 8080:80 nginx</code>, ¿qué significa <code>-d</code>?",o:["Descargar la imagen","Modo detached (segundo plano)","Borrar el contenedor al terminar","Modo debug"],c:1,e:"-d ejecuta el contenedor en modo detached (segundo plano), sin bloquear la terminal."},
+    {q:"¿Cuál es el orden correcto del flujo de Docker?",o:["Imagen → Dockerfile → Contenedor","Contenedor → Imagen → Dockerfile","Dockerfile → Imagen → Contenedor","Imagen → Contenedor → Dockerfile"],c:2,e:"El Dockerfile construye la imagen, y de la imagen se instancian los contenedores."},
+    {q:"¿Qué comando muestra TODOS los contenedores, incluso los detenidos?",o:["docker ps","docker images","docker ps -a","docker logs"],c:2,e:"docker ps muestra los activos; docker ps -a muestra todos (activos e inactivos)."},
+  ]
+},
+{ id:"k8s", short:"Kubernetes", color:"#7C3AED",
+  title:"Kubernetes", sub:"Arquitectura, objetos, redes, almacenamiento, escalado y seguridad",
+  cards:[
+    {q:"¿Qué es Kubernetes (K8s)?",a:"Plataforma <b>open-source</b> que automatiza la implementación, escalado y gestión de aplicaciones en contenedores. Agrupa servidores en un <b>clúster único</b> y abstrae la infraestructura."},
+    {q:"Tres beneficios clave de Kubernetes",a:"<b>Despliegues rápidos</b>, <b>autosanación</b> (self-healing) y <b>escalado elástico</b>, sin intervención manual."},
+    {q:"Plano de Control (cerebro del clúster): componentes",a:"<b>API Server</b>: punto de entrada de todas las operaciones (administrador). <b>Scheduler</b>: asigna pods a nodos (orquestador). <b>Controller Manager</b>: mantiene el estado deseado. <b>etcd</b>: almacén clave-valor consistente (todo lo que sucede en el clúster)."},
+    {q:"Plano de Datos (nodos Worker): componentes",a:"<b>Kubelet</b>: agente que asegura que los contenedores estén ejecutándose. <b>Kube-proxy</b>: mantiene las reglas de red en cada nodo. <b>Container Runtime</b>: ejecuta los contenedores (Docker, containerd)."},
+    {q:"¿Qué es un Pod?",a:"La <b>unidad mínima y fundamental</b>. Es el envoltorio de uno o más contenedores que comparten <b>almacenamiento y red</b>."},
+    {q:"¿Qué es un Deployment?",a:"Gestiona <b>réplicas y actualizaciones</b> de Pods, garantizando la cantidad deseada de instancias (cuántas copias quieres)."},
+    {q:"¿Qué es un Service?",a:"Abstracción que define un conjunto de Pods y una política para acceder a ellos, dando un <b>punto de acceso estable (IP fija)</b>."},
+    {q:"¿Qué es un Namespace?",a:"Mecanismo de <b>aislamiento lógico</b> dentro del mismo clúster físico, para distintos entornos o equipos."},
+    {q:"Tipos de Service",a:"<b>ClusterIP</b>: solo interno (default). <b>NodePort</b>: expone un puerto en el nodo (desarrollo). <b>LoadBalancer</b>: producción en la nube. <b>Ingress</b>: exposición externa HTTP/S."},
+    {q:"¿Qué es el HPA (Horizontal Pod Autoscaler)?",a:"Monitorea métricas (CPU, memoria o personalizadas) y <b>ajusta dinámicamente el número de réplicas</b> de los Pods para optimizar rendimiento y costes."},
+    {q:"¿Qué es un Rolling Update?",a:"Actualización <b>sin caídas</b>: el Deployment sustituye los Pods de forma incremental (v1→v2), respetando readiness probes. Permite <b>rollback inmediato</b> e historial de revisiones."},
+    {q:"Modelo de red en Kubernetes",a:"Cada Pod tiene una <b>IP única</b> y se comunica con cualquier otro sin NAT. Los <b>Services</b> dan IP virtual y DNS estables. Los plugins <b>CNI</b> (Calico, Flannel, Cilium) implementan la red."},
+    {q:"PV, PVC y StorageClass",a:"<b>PersistentVolume (PV)</b>: recurso de almacenamiento del clúster (lo provisiona un admin). <b>PVC</b>: solicitud de almacenamiento del usuario. <b>StorageClass</b>: define tipos (SSD/HDD) y permite provisión dinámica (es un catálogo)."},
+    {q:"¿Qué es un StatefulSet?",a:"Para apps que requieren <b>identidad de red estable</b>, orden de despliegue/escalado y almacenamiento persistente exclusivo por réplica. Ideal para <b>bases de datos y colas</b>."},
+    {q:"¿Qué es un Operator?",a:"Extiende el patrón StatefulSet para <b>automatizar tareas complejas</b> de una app (respaldos, réplicas, upgrades). Encapsula conocimiento operativo. Es un \"pod especial\" (ej. PostgreSQL, Redis Operators)."},
+    {q:"Seguridad y gobierno en K8s",a:"<b>RBAC</b>: quién puede hacer qué. <b>NetworkPolicies</b>: firewall pod-to-pod. <b>PodSecurityStandards</b>: evitar contenedores privilegiados. <b>Admission Controllers</b>: validan/modifican peticiones a la API."},
+  ],
+  quiz:[
+    {q:"¿Cuál es la unidad mínima de Kubernetes?",o:["El Deployment","El Service","El Pod","El Nodo"],c:2,e:"El Pod es la unidad mínima: el envoltorio de uno o más contenedores que comparten almacenamiento y red."},
+    {q:"¿Qué componente del plano de control asigna los pods a los nodos worker?",o:["API Server","Scheduler","etcd","Kubelet"],c:1,e:"El Scheduler (orquestador) asigna los pods a los nodos. El Kubelet vive en el nodo worker, no en el plano de control."},
+    {q:"¿Dónde se guarda el estado del clúster como almacén clave-valor?",o:["Kube-proxy","Controller Manager","etcd","Container Runtime"],c:2,e:"etcd es el almacén clave-valor consistente: guarda todo lo que sucede en el clúster."},
+    {q:"Necesitas exponer una app a internet en producción en la nube. ¿Qué tipo de Service usas?",o:["ClusterIP","NodePort","LoadBalancer","Namespace"],c:2,e:"LoadBalancer es para producción en la nube. ClusterIP es solo interno y NodePort se usa más para desarrollo."},
+    {q:"El objeto que mantiene la cantidad deseada de réplicas y gestiona actualizaciones es...",o:["El Service","El Deployment","El Namespace","El PersistentVolume"],c:1,e:"El Deployment gestiona réplicas y actualizaciones de Pods garantizando el número deseado."},
+    {q:"¿Qué hace el Kubelet?",o:["Asigna pods a nodos","Es el punto de entrada de la API","Asegura que los contenedores estén ejecutándose en su nodo","Define tipos de almacenamiento"],c:2,e:"El Kubelet es el agente del nodo worker que se asegura de que los contenedores estén corriendo."},
+    {q:"Para una base de datos que necesita identidad de red estable y almacenamiento persistente por réplica, lo correcto es un...",o:["Deployment","DaemonSet","StatefulSet","ConfigMap"],c:2,e:"El StatefulSet es ideal para apps con estado: identidad estable, orden y almacenamiento exclusivo por réplica."},
+    {q:"RBAC en Kubernetes sirve para...",o:["Balancear la carga entre pods","Controlar quién puede hacer qué en el clúster","Provisionar almacenamiento","Escalar pods automáticamente"],c:1,e:"RBAC (Role-Based Access Control) define quién puede hacer qué dentro del clúster."},
+    {q:"El HPA ajusta el número de réplicas basándose en...",o:["El número de nodos","Métricas como CPU o memoria","El tipo de Service","Las NetworkPolicies"],c:1,e:"El Horizontal Pod Autoscaler monitorea métricas (CPU, memoria, personalizadas) y escala las réplicas dinámicamente."},
+  ]
+},
+{ id:"micro", short:"Microservicios", color:"#DB2777",
+  title:"Microservicios", sub:"Del monolito a los servicios, partes, API Gateway y arquitectura hexagonal",
+  cards:[
+    {q:"¿Qué es una arquitectura de software?",a:"La <b>forma en que se organizan los componentes</b> de un software y cómo se relacionan entre sí."},
+    {q:"Problemas de un monolito",a:"Escalar <b>no es fácil ni barato</b>; para desplegar un cambio hay que desplegar <b>la aplicación entera</b>; es más difícil llevarla a la nube y escalarla."},
+    {q:"¿Qué es un microservicio?",a:"Desarrollar una aplicación como un <b>conjunto de servicios pequeños</b>, cada uno con responsabilidad propia."},
+    {q:"Características de los microservicios",a:"Cada uno corre <b>su propio proceso</b>; se comunican con <b>mecanismos muy livianos</b>; se desarrollan alrededor de las <b>necesidades del negocio</b>; tienen <b>despliegue automático</b>."},
+    {q:"Requisitos de un microservicio",a:"<b>Cumplir una sola función</b>, ser <b>autónomo</b> y estar <b>aislado</b>."},
+    {q:"Partes de un microservicio",a:"<b>Controller</b> (endpoint): recibe peticiones y entrega respuestas; maneja autenticación. <b>Validator</b>: valida que la petición y los datos tengan el formato correcto. <b>Lógica de negocio</b> + <b>acceso a datos</b> (se comunica con una BD externa)."},
+    {q:"¿Qué es un API Gateway?",a:"Un <b>enrutador de peticiones</b>: las administra internamente y hacia afuera expone un <b>único endpoint</b> para apps externas. También gestiona la seguridad."},
+    {q:"Arquitectura Hexagonal",a:"Basada en <b>puertos y adaptadores</b>. Los <b>puertos</b> son interfaces que definen cómo se conectarán los microservicios; los <b>adaptadores</b> son implementaciones concretas de esos puertos. En el centro va la <b>lógica</b>."},
+    {q:"¿Qué es un servicio?",a:"Una <b>pieza de software que provee una funcionalidad específica</b>: servicio de red, Bluetooth, servicio en la nube, servicios web."},
+    {q:"Tres desafíos de un microservicio",a:"<b>Alta demanda</b>, <b>alta disponibilidad</b> y <b>alta complejidad</b>."},
+  ],
+  quiz:[
+    {q:"¿Cuál es un problema típico del monolito?",o:["Cada función escala por separado","Para desplegar un cambio hay que desplegar toda la app","Es demasiado fácil de mantener","Cada componente corre en su propio proceso"],c:1,e:"En el monolito, cualquier cambio obliga a desplegar la aplicación entera, y escalar no es fácil ni barato."},
+    {q:"Los tres requisitos de un microservicio son cumplir una sola función, ser autónomo y...",o:["Compartir su base de datos","Estar aislado","Correr dentro del mismo proceso que los demás","No tener despliegue automático"],c:1,e:"Un microservicio debe cumplir una sola función, ser autónomo y estar aislado."},
+    {q:"En las partes de un microservicio, ¿quién recibe las peticiones y maneja la autenticación?",o:["El Validator","La lógica de negocio","El Controller (endpoint)","El acceso a datos"],c:2,e:"El Controller es la capa externa: recibe peticiones, entrega respuestas y gestiona la autenticación."},
+    {q:"El componente que expone un único endpoint externo y enruta las peticiones es...",o:["El validador","El API Gateway","El StatefulSet","El adaptador"],c:1,e:"El API Gateway enruta las peticiones, expone un único endpoint hacia afuera y gestiona la seguridad."},
+    {q:"En la arquitectura hexagonal, los 'puertos' son...",o:["Implementaciones concretas","Interfaces que definen cómo se conectan los microservicios","La base de datos externa","Los contenedores"],c:1,e:"Los puertos son interfaces (el 'qué'); los adaptadores son las implementaciones concretas (el 'cómo')."},
+    {q:"¿Cuál NO es una característica de los microservicios?",o:["Cada uno corre su propio proceso","Se desarrollan alrededor del negocio","Comparten un solo proceso monolítico","Tienen despliegue automático"],c:2,e:"Justo lo contrario: cada microservicio corre su propio proceso de forma independiente."},
+  ]
+},
+{ id:"mineria", short:"Minería de Datos", color:"#EA580C",
+  title:"Tecnologías Emergentes · Minería de Datos", sub:"Proceso de datos, clasificación vs clustering, CRISP-DM y herramientas",
+  cards:[
+    {q:"¿Qué es la minería de datos?",a:"Técnica asistida por computadora para <b>procesar y explorar grandes conjuntos de datos</b>, descubriendo <b>patrones y relaciones ocultas</b>. Transforma datos en bruto en <b>conocimiento práctico</b>."},
+    {q:"Etapas del proceso de datos",a:"<b>Recopilación</b> (capturar datos de distintos orígenes) → <b>Almacenamiento</b> (guardarlos) → <b>Análisis</b> (procesar con software y algoritmos) → <b>Minería</b> (encontrar patrones ocultos)."},
+    {q:"¿En qué campos se basa la minería de datos?",a:"En el <b>análisis estadístico</b>, el <b>machine learning (ML)</b> y las <b>matemáticas</b>."},
+    {q:"Clasificación (minería de datos)",a:"Entrena el algoritmo para <b>clasificar datos en categorías</b> conocidas (árboles de decisión, vecino más cercano). Ej.: entrenar con imágenes etiquetadas de manzanas y mangos para predecir frutas nuevas. (Es <b>supervisado</b>.)"},
+    {q:"Agrupación en clústeres (clustering)",a:"Agrupa puntos de datos por <b>similitudes</b>, sin categorías predefinidas; encuentra patrones. Ej.: segmentar consumidores en investigación de mercado. (Es <b>no supervisado</b>.)"},
+    {q:"¿Qué es CRISP-DM?",a:"<b>Cross-Industry Standard Process for Data Mining</b>: método probado que, como metodología, describe las fases y tareas de un proyecto; como modelo de proceso, resume el ciclo de vida de la minería de datos."},
+    {q:"Las 6 fases de la minería de datos",a:"1) <b>Definir el problema</b> (objetivos del negocio), 2) <b>Identificar los datos</b> necesarios, 3) <b>Preparar y pre-procesar</b> (limpiar), 4) <b>Modelar</b> (seleccionar algoritmos, construir modelos predictivos), 5) <b>Entrenar y probar</b>, 6) <b>Conocimiento</b> (verificar el modelo final)."},
+    {q:"Herramientas de minería de datos",a:"<b>Weka</b>, <b>KNIME</b>, <b>Orange</b>, <b>RapidMiner</b>, <b>R + RStudio</b>, <b>Python</b> (Scikit-learn, Pandas), <b>Apache Spark</b> (Big Data) y DataMelt."},
+  ],
+  quiz:[
+    {q:"La minería de datos sirve principalmente para...",o:["Almacenar datos en la nube","Descubrir patrones y relaciones ocultas en grandes conjuntos de datos","Diseñar interfaces de usuario","Orquestar contenedores"],c:1,e:"Transforma datos en bruto en conocimiento práctico, descubriendo patrones ocultos."},
+    {q:"¿Cuál es la diferencia clave entre clasificación y clustering?",o:["La clasificación no usa categorías; el clustering sí","La clasificación usa categorías conocidas; el clustering agrupa por similitud sin categorías predefinidas","Son exactamente lo mismo","El clustering necesita datos etiquetados"],c:1,e:"La clasificación es supervisada (categorías conocidas); el clustering es no supervisado (agrupa por similitudes sin etiquetas)."},
+    {q:"¿Qué significa CRISP-DM?",o:["Cloud Resource Integration Standard","Cross-Industry Standard Process for Data Mining","Continuous Reporting in Standard Data Models","Classification Regression Standard Process"],c:1,e:"Es el estándar de proceso para proyectos de minería de datos: describe fases, tareas y el ciclo de vida."},
+    {q:"¿Cuál es la primera fase de la minería de datos?",o:["Modelar los datos","Entrenar y probar","Definir el problema / objetivos del negocio","Preparar y pre-procesar"],c:2,e:"Todo empieza por definir el problema e identificar los objetivos del negocio."},
+    {q:"¿En qué campos se apoyan las técnicas de minería de datos?",o:["Solo en estadística","Análisis estadístico, machine learning y matemáticas","Solo en redes neuronales","Diseño gráfico y UX"],c:1,e:"Combinan análisis estadístico, machine learning y matemáticas."},
+    {q:"¿Cuál de estas es una herramienta de minería de datos con interfaz gráfica amigable?",o:["Docker","Kubernetes","Weka","Nginx"],c:2,e:"Weka, KNIME, Orange y RapidMiner son herramientas de minería de datos; Weka destaca por su interfaz gráfica."},
+  ]
+},
+{ id:"ml", short:"Machine Learning", color:"#059669",
+  title:"Inteligencia Artificial · Machine Learning", sub:"Tipos de aprendizaje, conceptos clave y flujo de trabajo",
+  cards:[
+    {q:"Los 4 tipos de aprendizaje automático",a:"<b>Supervisado</b>, <b>No supervisado</b>, <b>Semi-supervisado</b> y <b>por Refuerzo</b>."},
+    {q:"Aprendizaje Supervisado",a:"El modelo se entrena con <b>datos etiquetados</b> (cada entrada tiene su etiqueta/salida). Aprende a <b>mapear entradas a salidas</b> para predecir sobre datos nuevos. Tipos: <b>clasificación</b> y <b>regresión</b>."},
+    {q:"Aprendizaje No Supervisado",a:"El modelo se entrena con datos <b>NO etiquetados</b> y debe <b>descubrir patrones y estructuras subyacentes por sí mismo</b>."},
+    {q:"Tipos de aprendizaje no supervisado",a:"<b>Clustering</b> (K-means, DBSCAN), <b>Reducción de dimensionalidad</b> (PCA, t-SNE) y <b>Análisis de asociación</b> (Apriori)."},
+    {q:"Aprendizaje Semi-supervisado",a:"Aprovecha <b>pocos datos etiquetados</b> + <b>muchos no etiquetados</b>. Reduce el costo de etiquetado y mejora la precisión. Usa técnicas como <b>self-training</b> (autoentrenamiento)."},
+    {q:"Conceptos clave del ML",a:"<b>Datos de entrenamiento</b>, <b>Modelos</b> (algoritmos que aprenden patrones), <b>Características</b> (inputs/features), <b>Etiquetas</b> (outputs), <b>Entrenamiento</b>, <b>Validación y prueba</b>, <b>Inferencia</b> (usar el modelo con datos nuevos)."},
+    {q:"Diferencia: características vs etiquetas",a:"Las <b>características</b> son las variables de entrada (ej. tamaño, ubicación de una casa). Las <b>etiquetas</b> son el valor de salida que el modelo intenta predecir (ej. el precio)."},
+    {q:"Flujo de trabajo del aprendizaje supervisado",a:"1) Recopilación de datos → 2) Preprocesamiento → 3) División (train/test) → 4) Selección y entrenamiento del modelo → 5) Evaluación → 6) Implementación → 7) Monitoreo y mantenimiento."},
+  ],
+  quiz:[
+    {q:"¿Cuántos tipos principales de aprendizaje automático existen según el material?",o:["Dos: supervisado y no supervisado","Tres","Cuatro: supervisado, no supervisado, semi-supervisado y por refuerzo","Cinco"],c:2,e:"Son cuatro: supervisado, no supervisado, semi-supervisado y por refuerzo."},
+    {q:"En el aprendizaje supervisado, los datos...",o:["No tienen etiquetas","Están etiquetados (cada entrada tiene su salida deseada)","Son siempre imágenes","Provienen del entorno por refuerzo"],c:1,e:"Usa datos etiquetados: el modelo aprende a mapear entradas a salidas conocidas."},
+    {q:"K-means y DBSCAN son ejemplos de...",o:["Regresión","Clustering (no supervisado)","Reducción de dimensionalidad","Clasificación supervisada"],c:1,e:"Son algoritmos de clustering, dentro del aprendizaje no supervisado."},
+    {q:"PCA y t-SNE se usan para...",o:["Clustering","Reducción de dimensionalidad","Análisis de asociación","Aprendizaje por refuerzo"],c:1,e:"PCA y t-SNE reducen el número de características conservando la mayor información posible."},
+    {q:"En ML, las 'características' (features) son...",o:["Las salidas que el modelo predice","Las variables de entrada que se usan para predecir","Los datos de validación","La recompensa del agente"],c:1,e:"Las características son las entradas (inputs); las etiquetas son las salidas que el modelo intenta predecir."},
+    {q:"La 'inferencia' en machine learning es...",o:["Entrenar el modelo","El proceso de usar el modelo ya entrenado para predecir sobre nuevos datos","Limpiar los datos","Dividir los datos en train/test"],c:1,e:"La inferencia es usar el modelo entrenado para hacer predicciones sobre datos nuevos."},
+    {q:"La principal ventaja del aprendizaje semi-supervisado es...",o:["No necesita ningún dato","Reduce el costo de etiquetado aprovechando muchos datos no etiquetados","Solo funciona con imágenes","Elimina la fase de entrenamiento"],c:1,e:"Aprovecha pocos datos etiquetados + muchos no etiquetados, reduciendo el costo y tiempo de etiquetar todo."},
+  ]
+},
+{ id:"rl", short:"Aprendizaje por Refuerzo", color:"#0891B2",
+  title:"Aprendizaje por Refuerzo", sub:"Agente, entorno, recompensa, política y métodos (Q-Learning, SARSA)",
+  cards:[
+    {q:"¿Qué es el aprendizaje por refuerzo?",a:"El <b>agente aprende interactuando con un entorno</b>, buscando <b>maximizar la recompensa acumulada</b>. No necesita datos etiquetados: aprende por experiencia."},
+    {q:"Conceptos clave del RL",a:"<b>Agente</b> (toma acciones), <b>Entorno</b> (todo lo que lo rodea), <b>Estado</b> (situación actual), <b>Acción</b> (decisiones posibles), <b>Recompensa</b> (señal de éxito), <b>Política</b>, <b>Función de Valor</b> y <b>Función Q</b>."},
+    {q:"¿Qué es la Política (Policy)?",a:"La <b>estrategia que define qué acción tomar en cada estado</b>. Puede ser <b>determinista</b> o <b>estocástica</b>."},
+    {q:"¿Qué es la Función Q?",a:"Estima el <b>valor de tomar una acción en un estado particular</b> y seguir luego una política determinada."},
+    {q:"¿Cómo funciona el ciclo de RL?",a:"Por episodios: 1) Inicialización (estado inicial) → 2) Interacción (observa estado <code>s</code>, elige acción <code>a</code> según π, ejecuta y observa nuevo estado <code>s'</code> y recompensa <code>r</code>, actualiza) → 3) Repetición → 4) Aprendizaje (ajusta política/valor para maximizar recompensa)."},
+    {q:"Métodos de aprendizaje por refuerzo",a:"<b>TD Learning</b> (diferencias temporales), <b>Q-Learning</b> (off-policy / fuera de política), <b>SARSA</b> (on-policy / en política) y <b>métodos basados en políticas</b> (gradiente de política)."},
+    {q:"Q-Learning vs SARSA",a:"<b>Q-Learning</b> es <b>fuera de política (off-policy)</b>: aprende la función Q independientemente de la política. <b>SARSA</b> es <b>en política (on-policy)</b>: actualiza Q según la acción realmente tomada por la política actual."},
+    {q:"Ventajas del RL",a:"<b>Flexibilidad</b> (maneja problemas con muchos estados/acciones), <b>no necesita datos etiquetados</b> (aprende interactuando) y <b>adaptabilidad</b> (mejora con la experiencia)."},
+    {q:"Desventajas del RL",a:"<b>Tiempo y recursos</b> de entrenamiento altos, dilema <b>exploración vs explotación</b> (difícil de balancear) y a menudo <b>requiere un entorno simulable</b>."},
+  ],
+  quiz:[
+    {q:"El objetivo del agente en aprendizaje por refuerzo es...",o:["Clasificar datos etiquetados","Maximizar la recompensa acumulada","Reducir la dimensionalidad","Agrupar datos por similitud"],c:1,e:"El agente busca maximizar la recompensa acumulada a través de la interacción con el entorno."},
+    {q:"La estrategia que define qué acción tomar en cada estado se llama...",o:["Función de valor","Recompensa","Política (Policy)","Entorno"],c:2,e:"La política define qué acción tomar en cada estado; puede ser determinista o estocástica."},
+    {q:"Q-Learning es un método...",o:["En política (on-policy)","Fuera de política (off-policy)","De clustering","Supervisado"],c:1,e:"Q-Learning es off-policy: aprende la función Q y la política se deriva de ella."},
+    {q:"SARSA se diferencia de Q-Learning porque...",o:["No usa estados","Es on-policy: actualiza Q según la acción realmente tomada por la política actual","No usa recompensas","Es un método supervisado"],c:1,e:"SARSA es on-policy: actualiza la función Q en base a la acción que la política actual realmente toma."},
+    {q:"¿Cuál es una desventaja típica del aprendizaje por refuerzo?",o:["Necesita datos etiquetados","El dilema exploración vs explotación y el alto costo de entrenamiento","No se adapta nunca","No puede manejar muchos estados"],c:1,e:"Entre sus desventajas están el tiempo/recursos de entrenamiento, el balance exploración-explotación y la necesidad de un entorno simulable."},
+    {q:"La señal que el agente recibe del entorno indicando el éxito de una acción es...",o:["El estado","La política","La recompensa (reward)","La función de valor"],c:2,e:"La recompensa es la señal de retroalimentación que indica el valor o éxito de la acción tomada."},
+  ]
+},
+{ id:"agentes", short:"Agentes Inteligentes", color:"#DC2626",
+  title:"Agentes Inteligentes", sub:"Definición, ciclo, tipos, clasificación clásica y desarrollo en Python",
+  cards:[
+    {q:"¿Qué es un agente inteligente?",a:"Un <b>sistema autónomo que percibe, procesa y actúa</b> para alcanzar objetivos de forma <b>racional</b>, sin intervención humana constante."},
+    {q:"Ciclo del agente: Percibir → Procesar → Actuar",a:"<b>Percibir</b>: usa sensores para observar el entorno. <b>Procesar</b>: analiza la información para tomar decisiones racionales. <b>Actuar</b>: usa actuadores para ejecutar acciones que lo acercan a su objetivo."},
+    {q:"Pilares del agente",a:"<b>Racionalidad</b>: tomar la mejor decisión posible según el conocimiento disponible para maximizar el rendimiento. <b>Autonomía</b>: adaptarse a cambios, aprender de la experiencia y operar de forma independiente."},
+    {q:"Componentes del agente (en Python)",a:"<b>Percepción</b> (sensores, APIs), <b>Razón</b> (reglas, modelos ML), <b>Memoria</b> (corto/largo plazo), <b>Planificación</b> (algoritmos, LLMs) y <b>Actuación</b> (APIs, RPA)."},
+    {q:"Características de los agentes de software",a:"<b>Autonomía</b> (operan sin intervención humana directa), <b>Inteligencia</b> (aprenden y deciden), <b>Interacción</b> (colaboran con otros agentes) y <b>Proactividad</b> (toman la iniciativa, no solo reaccionan)."},
+    {q:"Tipos de agentes (desarrollo de sistemas)",a:"<b>Reactivos</b>: responden a estímulos en tiempo real, sin planificar. <b>Deliberativos</b>: usan modelos internos y planificación. <b>Adaptativos</b>: aprenden de su experiencia (ML). <b>Móviles</b>: se trasladan entre sistemas llevando su estado."},
+    {q:"Clasificación clásica de agentes (6)",a:"1) <b>Reactivos simples</b>, 2) <b>Reactivos con modelo</b> (estado interno), 3) <b>Basados en objetivos</b>, 4) <b>Basados en utilidad</b>, 5) <b>De aprendizaje</b>, 6) <b>De consultas</b> (responden sin modificar el entorno, ej. sistemas expertos)."},
+    {q:"Agentes Reactivos vs Proactivos",a:"<b>Reactivos</b>: responden a estímulos predefinidos con reglas rápidas (respuesta rápida). <b>Proactivos</b>: anticipan eventos futuros con modelos predictivos (planificación y anticipación)."},
+    {q:"Ejemplo de agente autónomo (Python)",a:"Un <b>termostato inteligente</b>: <b>percibe</b> la temperatura actual, <b>decide</b> encender o apagar la calefacción y <b>ejecuta</b> la acción correspondiente."},
+    {q:"De prototipo a producción (agentes)",a:"<b>Docker</b> (contenerización) → <b>Kubernetes</b> (orquestación) → <b>CI/CD</b> (integración continua) → <b>Ética y cumplimiento</b> (barreras de seguridad). Escalar requiere un entorno robusto, confiable y seguro."},
+  ],
+  quiz:[
+    {q:"Un agente inteligente es un sistema que...",o:["Solo almacena datos","Percibe, procesa y actúa de forma autónoma y racional","Únicamente clasifica imágenes","Requiere intervención humana constante"],c:1,e:"Es un sistema autónomo que percibe, procesa y actúa para alcanzar objetivos racionalmente, sin intervención humana constante."},
+    {q:"Los dos pilares de un agente inteligente son...",o:["Velocidad y memoria","Racionalidad y autonomía","Percepción y red","Clasificación y regresión"],c:1,e:"Racionalidad (mejor decisión según el conocimiento) y autonomía (adaptarse, aprender, operar solo)."},
+    {q:"Un agente que usa modelos internos y planifica antes de actuar es...",o:["Reactivo","Deliberativo","Móvil","Reactivo simple"],c:1,e:"Los agentes deliberativos usan modelos internos y capacidad de planificación; evalúan estrategias antes de actuar."},
+    {q:"¿Cuál NO pertenece a la clasificación clásica de agentes?",o:["Basados en objetivos","Basados en utilidad","De aprendizaje","De compilación"],c:3,e:"La clasificación clásica incluye: reactivos simples, reactivos con modelo, basados en objetivos, basados en utilidad, de aprendizaje y de consultas."},
+    {q:"La diferencia entre un agente reactivo y uno proactivo es que el proactivo...",o:["Solo responde a estímulos inmediatos","Anticipa eventos futuros con modelos predictivos","No tiene objetivos","Es más lento siempre"],c:1,e:"El reactivo responde a estímulos predefinidos; el proactivo anticipa eventos futuros y actúa de forma preventiva."},
+    {q:"En el ejemplo del termostato inteligente, ¿qué representa 'encender la calefacción'?",o:["La percepción","El estado","La acción que ejecuta el agente","La recompensa"],c:2,e:"Percibe la temperatura (percepción), decide (procesa) y enciende/apaga la calefacción (acción/actuación)."},
+    {q:"Al llevar agentes de prototipo a producción, el orden del entorno robusto es...",o:["Kubernetes → Docker → CI/CD","Docker → Kubernetes → CI/CD → Ética y cumplimiento","CI/CD → Docker → Kubernetes","Solo se necesita Docker"],c:1,e:"Docker (contenerización) → Kubernetes (orquestación) → CI/CD → Ética y cumplimiento; todo para un entorno confiable y seguro."},
+  ]
+},
+];
+
+/* ============================ ESTADO ============================ */
+const state = { topic:0, mode:'cards', cardIndex:{}, mastered:{}, review:{}, quiz:{answers:{},index:0,started:false} };
+DATA.forEach((_,i)=>state.cardIndex[i]=0);
+
+const $ = s=>document.querySelector(s);
+const el = (t,c,h)=>{const e=document.createElement(t); if(c)e.className=c; if(h!=null)e.innerHTML=h; return e;};
+const totalCards = ()=>DATA.reduce((n,t)=>n+t.cards.length,0);
+const masteredCount = ()=>Object.values(state.mastered).filter(Boolean).length;
+
+/* color por tema */
+function applyAccent(){
+  const c = DATA[state.topic].color;
+  document.documentElement.style.setProperty('--accent', c);
+}
+
+function updateRing(){
+  const pct = Math.round(masteredCount()/totalCards()*100);
+  const C = 2*Math.PI*38;
+  $('#ringFill').style.strokeDashoffset = C*(1-pct/100);
+  $('#ringPct').textContent = pct+'%';
+}
+
+function renderTopics(){
+  const nav = $('#topics'); nav.innerHTML='';
+  DATA.forEach((t,i)=>{
+    const done = t.cards.every((_,ci)=>state.mastered[i+':'+ci]);
+    const b = el('button','chip'+(i===state.topic?' active':''));
+    b.style.setProperty('--c', t.color);
+    b.innerHTML = `<span class="dot${done?' done':''}"></span><span class="num">0${i+1}</span> ${t.short}`;
+    b.onclick=()=>{state.topic=i; state.quiz={answers:{},index:0,started:false}; render();};
+    nav.appendChild(b);
+  });
+}
+
+$('#seg').addEventListener('click',e=>{
+  const btn=e.target.closest('button'); if(!btn)return;
+  state.mode=btn.dataset.mode;
+  [...$('#seg').children].forEach(b=>b.classList.toggle('on',b===btn));
+  render();
+});
+
+function renderCards(){
+  const t = DATA[state.topic];
+  const idx = state.cardIndex[state.topic];
+  const card = t.cards[idx];
+  const key = state.topic+':'+idx;
+  const v = $('#cardsView'); v.innerHTML='';
+
+  const masteredHere = t.cards.filter((_,ci)=>state.mastered[state.topic+':'+ci]).length;
+
+  const meta = el('div','deck-meta');
+  meta.innerHTML = `<span class="counter">${idx+1} / ${t.cards.length}</span>
+    <span class="bar"><i style="width:${masteredHere/t.cards.length*100}%"></i></span>
+    <span>${masteredHere} dominadas</span>`;
+  v.appendChild(meta);
+
+  const stage = el('div','card-stage');
+  const fc = el('div','flashcard');
+  fc.innerHTML = `
+    <div class="face face-front">
+      <span class="tag">Concepto · ${t.short}</span>
+      <div class="q">${card.q}</div>
+      <span class="hint">toca para ver la respuesta</span>
+    </div>
+    <div class="face face-back">
+      <span class="tag">Respuesta</span>
+      <div class="a">${card.a}</div>
+      <span class="hint">toca para volver</span>
+    </div>`;
+  fc.onclick=()=>fc.classList.toggle('flipped');
+  stage.appendChild(fc);
+  v.appendChild(stage);
+
+  const actions = el('div','card-actions');
+  const prev = el('button','nav-btn','‹'); prev.disabled=idx===0;
+  prev.onclick=()=>{state.cardIndex[state.topic]=Math.max(0,idx-1); renderCards();};
+  const next = el('button','nav-btn','›'); next.disabled=idx===t.cards.length-1;
+  next.onclick=()=>{state.cardIndex[state.topic]=Math.min(t.cards.length-1,idx+1); renderCards();};
+
+  const grp = el('div','mark-group');
+  const rev = el('button','mark review'+(state.review[key]?' on':''),'↺ <span class="lbl">Repasar</span>');
+  rev.onclick=()=>{state.review[key]=!state.review[key]; if(state.review[key]){state.mastered[key]=false;} renderCards(); renderTopics(); updateRing();};
+  const mas = el('button','mark master'+(state.mastered[key]?' on':''),'✓ <span class="lbl">Dominado</span>');
+  mas.onclick=()=>{state.mastered[key]=!state.mastered[key]; if(state.mastered[key]){state.review[key]=false; if(idx<t.cards.length-1){state.cardIndex[state.topic]=idx+1;}} renderCards(); renderTopics(); updateRing();};
+  grp.append(rev,mas);
+
+  actions.append(prev,grp,next);
+  v.appendChild(actions);
+}
+
+function renderQuiz(){
+  const t = DATA[state.topic];
+  const v = $('#quizView'); v.innerHTML='';
+  const q = state.quiz;
+
+  if(q.index>=t.quiz.length){
+    const correct = t.quiz.reduce((n,_,i)=>n+(q.answers[i]===t.quiz[i].c?1:0),0);
+    const pct = Math.round(correct/t.quiz.length*100);
+    let verdict, sub;
+    if(pct===100){verdict='¡Perfecto! 🎯';sub='Dominas este módulo. Pasa al siguiente.';}
+    else if(pct>=70){verdict='Muy bien 💪';sub='Casi listo. Repasa las que fallaste.';}
+    else if(pct>=40){verdict='Vas en camino';sub='Vuelve a las tarjetas de este tema antes de reintentar.';}
+    else {verdict='A reforzar';sub='Conviene repasar las tarjetas con calma y volver al quiz.';}
+    const r = el('div','results');
+    r.innerHTML = `<div class="big">${pct}%</div>
+      <div class="verdict">${verdict}</div>
+      <div class="sub">Acertaste ${correct} de ${t.quiz.length} · ${t.short}</div>
+      <div class="row"></div>`;
+    const retry = el('button','primary','Reintentar quiz');
+    retry.onclick=()=>{state.quiz={answers:{},index:0,started:true}; renderQuiz();};
+    const toCards = el('button','ghost','Repasar tarjetas');
+    toCards.onclick=()=>{state.mode='cards';[...$('#seg').children].forEach(b=>b.classList.toggle('on',b.dataset.mode==='cards'));render();};
+    r.querySelector('.row').append(retry,toCards);
+    v.appendChild(r);
+    return;
+  }
+
+  const item = t.quiz[q.index];
+  const answered = q.answers[q.index]!=null;
+
+  const head = el('div','quiz-head');
+  const liveScore = Object.keys(q.answers).reduce((n,i)=>n+(q.answers[i]===t.quiz[i].c?1:0),0);
+  head.innerHTML = `<span>${t.short}</span><span class="score">aciertos: ${liveScore} / ${Object.keys(q.answers).length}</span>`;
+  v.appendChild(head);
+
+  const box = el('div','question fade');
+  box.innerHTML = `<div class="qnum">Pregunta ${q.index+1} de ${t.quiz.length}</div><h3>${item.q}</h3>`;
+  const opts = el('div','options');
+  const keys=['A','B','C','D','E'];
+  item.o.forEach((text,i)=>{
+    const o = el('button','opt'+(answered?' locked':''));
+    o.innerHTML = `<span class="key">${keys[i]}</span><span>${text}</span>`;
+    if(answered){
+      if(i===item.c)o.classList.add('correct');
+      else if(i===q.answers[q.index])o.classList.add('wrong');
+      else o.classList.add('dim');
+    }
+    o.onclick=()=>{ if(q.answers[q.index]!=null)return; q.answers[q.index]=i; renderQuiz(); };
+    opts.appendChild(o);
+  });
+  box.appendChild(opts);
+
+  const ex = el('div','explain'+(answered?' show':''));
+  if(answered){
+    const ok = q.answers[q.index]===item.c;
+    ex.innerHTML = `<b>${ok?'Correcto.':'Respuesta correcta: '+keys[item.c]+'.'}</b> ${item.e}`;
+  }
+  box.appendChild(ex);
+  v.appendChild(box);
+
+  const foot = el('div','quiz-foot');
+  const nextBtn = el('button','primary', q.index===t.quiz.length-1?'Ver resultados':'Siguiente pregunta ›');
+  nextBtn.disabled=!answered;
+  nextBtn.onclick=()=>{ q.index++; renderQuiz(); };
+  foot.appendChild(nextBtn);
+  v.appendChild(foot);
+}
+
+function render(){
+  const t = DATA[state.topic];
+  applyAccent();
+  $('#topicTitle').innerHTML = `${t.title}<small>${t.sub}</small>`;
+  renderTopics();
+  if(state.mode==='cards'){
+    $('#cardsView').style.display='block';
+    $('#quizView').style.display='none';
+    renderCards();
+  }else{
+    $('#cardsView').style.display='none';
+    $('#quizView').style.display='block';
+    if(!state.quiz.started){state.quiz={answers:{},index:0,started:true};}
+    renderQuiz();
+  }
+  updateRing();
+}
+
+document.addEventListener('keydown',e=>{
+  if(state.mode!=='cards')return;
+  if(e.key==='ArrowRight'){const t=DATA[state.topic];state.cardIndex[state.topic]=Math.min(t.cards.length-1,state.cardIndex[state.topic]+1);renderCards();}
+  if(e.key==='ArrowLeft'){state.cardIndex[state.topic]=Math.max(0,state.cardIndex[state.topic]-1);renderCards();}
+  if(e.key===' '){e.preventDefault();const fc=document.querySelector('.flashcard');if(fc)fc.classList.toggle('flipped');}
+});
+
+render();
+</script>
+</body>
+</html>
